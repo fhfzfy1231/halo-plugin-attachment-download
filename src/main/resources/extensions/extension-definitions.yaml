@@ -7,3 +7,14 @@ spec:
   className: team.foxbridge.attachmentdownload.AttachmentDownloadHeadProcessor
   displayName: "附件下载权限脚本"
   description: "在主题页面加载附件下载权限检查脚本。"
+
+---
+apiVersion: plugin.halo.run/v1alpha1
+kind: ExtensionDefinition
+metadata:
+  name: attachment-download-access-guard
+spec:
+  extensionPointName: additional-webfilter
+  className: team.foxbridge.attachmentdownload.AttachmentAccessGuardWebFilter
+  displayName: "附件访问守卫"
+  description: "拦截 /upload 下可下载文件类型的匿名访问，要求登录后才能获取原始地址。"
