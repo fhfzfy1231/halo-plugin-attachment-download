@@ -17,4 +17,4 @@ spec:
   license:
     - name: "GPL-3.0"
       url: "https://github.com/fhfzfy1231/halo-plugin-attachment-download/blob/main/LICENSE"
-  version: "1.2.0"
+  version: "1.2.1"
