@@ -4,13 +4,34 @@ plugins {
 
 def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
 
-tasks.register('buildUi', Exec) {
+// On Windows pnpm is a .cmd shim, so it has to run through cmd /c.
+def pnpmCommand = { List<String> args ->
+    isWindows ? ['cmd', '/c', 'pnpm'] + args : ['pnpm'] + args
+}
+
+/**
+ * Installs UI dependencies when node_modules is absent.
+ *
+ * CI checks out a clean tree and runs "./gradlew clean build", which reaches
+ * :ui:buildUi without ever running an install, so Vite was missing and the
+ * build failed. Installing here keeps "gradle build" self-contained.
+ */
+tasks.register('installUi', Exec) {
+    group = 'build'
+    description = 'Install UI dependencies when node_modules is missing.'
     workingDir projectDir
-    if (isWindows) {
-        commandLine 'cmd', '/c', 'pnpm', 'build'
-    } else {
-        commandLine 'pnpm', 'build'
+    onlyIf {
+        !file("${projectDir}/node_modules").exists()
     }
+    commandLine pnpmCommand(['install', '--no-frozen-lockfile'])
+}
+
+tasks.register('buildUi', Exec) {
+    group = 'build'
+    description = 'Build UI assets with Vite.'
+    workingDir projectDir
+    dependsOn tasks.named('installUi')
+    commandLine pnpmCommand(['build'])
 }
 
 tasks.named('assemble') {
