@@ -3,6 +3,7 @@ package team.foxbridge.attachmentdownload;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,9 @@ public class AttachmentAccessGuardWebFilter implements AdditionalWebFilter {
 
     private static final String UPLOAD_PREFIX = "/upload/";
 
+    static final String INTERNAL_BYPASS_HEADER = "X-Attachment-Download-Internal";
+    static final String INTERNAL_BYPASS_TOKEN = UUID.randomUUID().toString();
+
     /**
      * Session cookies Halo may issue. Spring Session defaults to {@code SESSION}; the plain
      * {@code JSESSIONID} is accepted as a fallback for deployments without Spring Session.
@@ -59,7 +63,7 @@ public class AttachmentAccessGuardWebFilter implements AdditionalWebFilter {
         if (!requiresAuthentication(path)) {
             return chain.filter(exchange);
         }
-        if (hasSessionCookie(exchange)) {
+        if (hasValidInternalToken(exchange) || hasSessionCookie(exchange)) {
             return chain.filter(exchange);
         }
         var response = exchange.getResponse();
@@ -102,6 +106,11 @@ public class AttachmentAccessGuardWebFilter implements AdditionalWebFilter {
             return null;
         }
         return fileName.substring(lastDot + 1).toLowerCase(Locale.ROOT);
+    }
+
+    static boolean hasValidInternalToken(ServerWebExchange exchange) {
+        var token = exchange.getRequest().getHeaders().getFirst(INTERNAL_BYPASS_HEADER);
+        return INTERNAL_BYPASS_TOKEN.equals(token);
     }
 
     private boolean hasSessionCookie(ServerWebExchange exchange) {
